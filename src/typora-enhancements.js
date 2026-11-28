@@ -29,7 +29,7 @@
     Object.keys(lastColors).forEach(function (mode) { if (/^#[0-9a-f]{6}$/i.test(stored[mode])) lastColors[mode] = stored[mode]; });
   } catch (_) {}
   let headingMenuOpen = false, headingContext = null;
-  const api = { version: '1.5.1', get fontSize() { return size; }, get pageWidth() { return pageWidth; }, setPageWidth: setPageWidth, isEditorView: isEditorView, headingInfo: headingInfo, notify: message, refreshHeading: function () { capture(); } };
+  const api = { version: '1.6.0', get fontSize() { return size; }, get pageWidth() { return pageWidth; }, setPageWidth: setPageWidth, updateTextNodes: updateTextNodes, isEditorView: isEditorView, headingInfo: headingInfo, notify: message, refreshHeading: function () { capture(); } };
   window.YsTyporaEnhancements = api;
 
   function editor() { return window.File && window.File.editor; }
@@ -250,7 +250,10 @@
       start = fullText.indexOf(selectedText);
       if (start < 0 || fullText.indexOf(selectedText, start + 1) >= 0) throw new Error('这段内容含复杂格式，请缩小选区后再试');
     }
-    return { ed: ed, block: block, semantic: semantic, range: textRange(semantic, start, start + selectedText.length), text: selectedText, layout: layout };
+    const scroll = document.querySelector('content') || document.scrollingElement;
+    return { ed: ed, block: block, semantic: semantic, range: textRange(semantic, start, start + selectedText.length), text: selectedText, layout: layout, scroll:scroll, scrollTop:scroll && scroll.scrollTop,
+      caretEnd: plainBefore.length + selectedText.length, visibleText: liveText, parent: block.parentElement,
+      cid: block.getAttribute('cid'), before: block.previousElementSibling, after: block.nextElementSibling };
   }
   function splitSemantic(context) {
     const range = context.range, rootNode = context.semantic;
@@ -294,6 +297,83 @@
     }
     const holder = document.createElement('div'); holder.appendChild(node.cloneNode(true)); return holder.innerHTML;
   }
+  function restoreStyledCaret(context) {
+    const ed = context.ed, candidates = [context.target, context.block];
+    if (context.cid && ed.findElemById) candidates.push(ed.findElemById(context.cid)[0]);
+    if (context.before && context.before.isConnected) candidates.push(context.before.nextElementSibling);
+    if (context.after && context.after.isConnected) candidates.push(context.after.previousElementSibling);
+    if (!context.before && context.parent && context.parent.isConnected) candidates.push(context.parent.firstElementChild);
+    const target = candidates.find(function (element) { return element && element.isConnected && textWithoutMeta(element) === context.visibleText; });
+    if (!target) return;
+    const walker = document.createTreeWalker(target, 4, {acceptNode:function (node) {
+      return node.parentElement.closest('.md-meta,.md-content,.md-blockmeta,.md-header-meta,.md-rawblock-tooltip') ? 2 : 1;
+    }});
+    let remaining = context.caretEnd, node, anchor = null, offset = 0;
+    while ((node = walker.nextNode())) {
+      const length = node.data.replace(/\u200b/g, '').length;
+      if (remaining <= length) {
+        anchor = node; offset = 0;
+        while (offset < node.data.length && remaining > 0) { if (node.data[offset] !== '\u200b') remaining--; offset++; }
+        break;
+      }
+      remaining -= length;
+    }
+    if (!anchor) return;
+    ed.writingArea.focus();
+    const range = document.createRange(); range.setStart(anchor, offset); range.collapse(true);
+    const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+    if (api.caret && api.caret.setHint) api.caret.setHint(target, context.caretEnd);
+    const mark = ed.getMarkElem(anchor)[0];
+    if (mark) ed.focusCid = mark.getAttribute('cid');
+    // Keep redo and the next toolbar action at the corrected insertion point too.
+    if (ed.selection && ed.selection.buildUndo) {
+      const cursor = ed.selection.buildUndo(); ed.lastCursor = cursor;
+      const command = ed.undo && ed.undo.lastRegisteredOperationCommand && ed.undo.lastRegisteredOperationCommand();
+      if (command && command.redo) command.redo.push(cursor);
+    }
+  }
+  function updateTextNodes(changes, options) {
+    const ed = editor();
+    if (!isEditorView() || !ed || window.File.isLocked || ed.sourceView.inSourceMode) throw new Error('请切回可编辑的正文');
+    ed.undo.endSnap(true); ed.store();
+    const scroll = document.querySelector('content') || document.scrollingElement, scrollTop = scroll && scroll.scrollTop;
+    const originalSelection = window.getSelection(), originalRange = originalSelection && originalSelection.rangeCount ? originalSelection.getRangeAt(0).cloneRange() : null;
+    const stages = changes.map(function (change) {
+      const element = change.element, id = element.getAttribute('cid');
+      if (!id || !element.isConnected) throw new Error('内容已经变化，请重新操作');
+      const node = ed.store(id) || ed.findNodeByElem(window.$(element));
+      if (!node || node.get('children') && node.get('children').length) throw new Error('此处包含复杂结构，请在普通单元格或列表段落操作');
+      const oldText = node.get('text') || '', nextText = change.transform(oldText);
+      return {node:node,id:id,oldText:oldText,nextText:nextText,oldHtml:element.innerHTML};
+    }).filter(function (stage) { return stage.oldText !== stage.nextText; });
+    if (!stages.length) return false;
+    const command = ed.undo.UndoManager.makeEmptyCommand(ed.selection.buildUndo()), applied = [];
+    const previous = options && options.appendToPrevious && ed.undo.lastRegisteredOperationCommand();
+    try {
+      stages.forEach(function (stage) {
+        command.undo.push({type:'text',id:stage.id,text:stage.oldText,html:stage.oldHtml});
+        stage.node.set('text',stage.nextText); applied.push(stage);
+        ed.findElemById(stage.id).replaceWith(stage.node.toHTML());
+        command.redo.push({type:'text',id:stage.id,text:stage.nextText,html:ed.findElemById(stage.id)[0].innerHTML});
+      });
+      ed.writingArea.focus();
+      const target = ed.findElemById(stages[0].id);
+      if (originalRange && originalRange.startContainer.isConnected && isInWrite(originalRange.startContainer)) {
+        originalSelection.removeAllRanges(); originalSelection.addRange(originalRange);
+        const mark=ed.getMarkElem(originalRange.startContainer)[0];if(mark)ed.focusCid=mark.getAttribute('cid');
+      } else {if (ed.selection.jumpIntoElemEnd) ed.selection.jumpIntoElemEnd(target);ed.focusCid=stages[0].id;}
+      command.redo.push(ed.selection.buildUndo());
+      if (previous) { ed.undo.UndoManager.append(previous,command); if(ed.syncChange)ed.syncChange(command.redo); }
+      else ed.undo.register(command);
+      ed.quickRefresh();
+      if (scroll) scroll.scrollTop=scrollTop;
+      saved = null;
+      return true;
+    } catch (error) {
+      applied.forEach(function (stage) { stage.node.set('text',stage.oldText); ed.findElemById(stage.id).replaceWith(stage.node.toHTML()); });
+      throw error;
+    }
+  }
   function writeSemantic(context, rootNode) {
     normalizeInline(rootNode);
     if (Object.keys(context.layout).length) {
@@ -317,6 +397,7 @@
         if (parsed) {
           ed.findElemById(parsed[2]).replaceWith(parsed[1]);
           const target = ed.findElemById(parsed[3][0].cid);
+          context.target = target[0];
           target.addClass('md-focus'); ed.focusCid = parsed[3][0].cid;
           const end = document.createRange(); end.selectNodeContents(target[0]); end.collapse(false);
           selection.removeAllRanges(); selection.addRange(end);
@@ -327,6 +408,8 @@
         }
       }
     }
+    restoreStyledCaret(context);
+    if (context.scroll) context.scroll.scrollTop=context.scrollTop;
     saved = null;
   }
   function rewriteInline(properties, clearMode, label) {
@@ -445,7 +528,7 @@
       if (selection.cm) {
         if (!ed.sourceView.inSourceMode || selection.cm.getRange(selection.from, selection.to) !== selection.text) throw new Error('stale selection');
         selection.cm.setSelection(selection.from, selection.to);
-        selection.cm.replaceSelection(wrapped, 'around', '+clear-study-color');
+        selection.cm.replaceSelection(wrapped, 'end', '+clear-study-color');
         selection.cm.focus();
       } else {
         if (ed.sourceView.inSourceMode || !selection.block.isConnected || selection.block.textContent !== selection.blockText) throw new Error('stale selection');
@@ -512,7 +595,7 @@
       #ys-typora-tools { position: fixed; z-index: 1001; left: 0; right: 0; top: var(--ys-tools-top,0px); color: #343a42; background: #fff; border-bottom: 1px solid #e6e8ed; font: 13px/1.4 'Segoe UI','Microsoft YaHei',sans-serif; }
       body.megamenu-opened #ys-typora-tools,body.show-preference-panel #ys-typora-tools { display:none !important; }
       #ys-typora-tools [hidden] { display: none !important; }
-      #ys-typora-tools .ys-bar { display: flex; align-items: center; gap: 3px; height: 49px; max-width: 1420px; margin: auto; padding: 5px 14px; overflow-x: auto; }
+      #ys-typora-tools .ys-bar { display: flex; align-items: center; gap: 3px; height: 49px; max-width: 1760px; margin: auto; padding: 5px 14px; overflow-x: auto; }
       #ys-typora-tools .ys-bar > * { flex-shrink: 0; }
       #ys-typora-tools button { border: 0; border-radius: 5px; margin: 0; padding: 6px 8px; color: #343a42; background: transparent; font: inherit; cursor: pointer; line-height: 22px; min-width: 32px; height: 34px; }
       #ys-typora-tools button:hover, #ys-typora-tools button:focus-visible { background: #eaf1fc; color: #285fa8; outline: 2px solid transparent; }
@@ -641,6 +724,10 @@
     renderPalette();
     status = document.createElement('div'); status.className = 'ys-status'; status.hidden = true; status.setAttribute('role', 'status');
     root.appendChild(popup); root.appendChild(status); root.appendChild(bar); root.appendChild(pagePopup); document.body.appendChild(root);
+    // Native sidebar/editor shortcuts must not consume keys used by controls.
+    ['keydown','keyup','keypress'].forEach(function (name) { root.addEventListener(name,function (event) {
+      if(event.target.closest && event.target.closest('input,select,textarea') && (!(event.ctrlKey||event.metaKey)||/^[acvxyz]$/i.test(event.key||'')))event.stopPropagation();
+    }); });
     document.body.classList.add('ys-toolbar-ready'); updateIndicators();
     // Typora changes these body classes when opening its file menu or preferences.
     // Observe only the view state, never editor text or document descendants.
@@ -664,6 +751,7 @@
     window.addEventListener('keydown', function (event) {
       if (!isEditorView()) return;
       if (event.key === 'Escape') { popup.hidden = true; pagePopup.hidden = true; updatePageSelect(); }
+      if (event.target && event.target.closest && event.target.closest('input,select,textarea') && !event.target.closest('#write,#typora-source,.typora-sourceview')) return;
       if (!event.ctrlKey || !event.altKey || event.shiftKey || event.metaKey || event.isComposing || event.repeat) return;
       const key = String(event.key || '').toLowerCase();
       if (event.code === 'KeyV' || key === 'v') { event.preventDefault(); event.stopImmediatePropagation(); paintFormat(); return; }
@@ -687,8 +775,10 @@
     setPageWidth(pageWidth);
     capture();
     if (scriptUrl) {
-      const extension = document.createElement('script'); extension.src = new URL('typora-structure.js', scriptUrl).href;
-      document.head.appendChild(extension);
+      ['typora-structure.js','typora-tables.js','typora-caret.js','typora-lists.js','typora-files.js'].forEach(function (name) {
+        const extension = document.createElement('script'); extension.src = new URL(name, scriptUrl).href;
+        document.head.appendChild(extension);
+      });
     }
     return true;
   }

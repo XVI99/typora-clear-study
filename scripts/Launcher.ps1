@@ -52,6 +52,10 @@ function Read-LauncherInfo([string]$AppPath, [string]$DataPath) {
                 foreach ($pair in @(
                     @{Source=Join-Path $root 'src\typora-enhancements.js';Target=Join-Path $layout.Custom 'typora-enhancements.js'},
                     @{Source=Join-Path $root 'src\typora-structure.js';Target=Join-Path $layout.Custom 'typora-structure.js'},
+                    @{Source=Join-Path $root 'src\typora-tables.js';Target=Join-Path $layout.Custom 'typora-tables.js'},
+                    @{Source=Join-Path $root 'src\typora-caret.js';Target=Join-Path $layout.Custom 'typora-caret.js'},
+                    @{Source=Join-Path $root 'src\typora-lists.js';Target=Join-Path $layout.Custom 'typora-lists.js'},
+                    @{Source=Join-Path $root 'src\typora-files.js';Target=Join-Path $layout.Custom 'typora-files.js'},
                     @{Source=Join-Path $root 'themes\clear-study.css';Target=$layout.Theme})) {
                     if (-not (Test-Path -LiteralPath $pair.Target) -or
                         (Get-FileHash -LiteralPath $pair.Source).Hash -ne (Get-FileHash -LiteralPath $pair.Target).Hash) { $installed = $false }
