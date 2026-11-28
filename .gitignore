@@ -12,3 +12,7 @@ node_modules/
 .env.*
 Thumbs.db
 .DS_Store
+*.pdb
+*.obj
+launcher/bin/
+launcher/obj/

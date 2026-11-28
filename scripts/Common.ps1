@@ -50,7 +50,7 @@ function Find-TyporaHome([string]$Path) {
         }
     }
     foreach ($candidate in $candidates) {
-        if (Test-Path -LiteralPath (Join-Path $candidate 'resources\app\window.html')) { return (Get-FullPath $candidate) }
+        if ((Test-Path -LiteralPath (Join-Path $candidate 'Typora.exe')) -or (Test-Path -LiteralPath (Join-Path $candidate 'resources\app\window.html'))) { return (Get-FullPath $candidate) }
     }
     throw 'Typora was not found. Pass -TyporaPath with its installation directory.'
 }

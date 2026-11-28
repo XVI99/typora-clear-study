@@ -2,9 +2,9 @@
 
 给 Windows Typora 添加常用格式栏、直接配色快捷键、图片缩放、逐章折叠和斜杠插入菜单。
 
-这是安装到已有 Typora 上的自定义增强包。请先自行安装并启动一次 Typora。
+下载完整 ZIP，解压后双击 **启动清简Typora.exe**，即可自动配置并启动已安装的兼容 Typora。首次使用无需手动运行命令，也无需先生成配置文件。
 
-**当前版本：1.4.5。已在 Windows 的 Typora 0.9.96 上实际验证。** 其他 Typora 版本的内部编辑接口可能不同，兼容范围见 [验证记录](docs/TESTING.md)。
+**当前版本：1.5.0。编辑增强已在 Windows 的 Typora 0.9.96 上实际验证。** 启动器只为已验证的版本自动配置；其他版本会提示尚未适配。兼容范围见 [验证记录](docs/TESTING.md)。
 
 ## 功能
 
@@ -27,13 +27,25 @@
 
 ## 安装
 
-1. 在本仓库的 [Releases](https://github.com/XVI99/typora-clear-study/releases) 下载 Windows ZIP 并解压，或使用 GitHub 的 **Code → Download ZIP**。
-2. 保存文档并关闭所有 Typora 窗口。
-3. 在解压目录打开 PowerShell，运行：
+1. 在本仓库的 [Releases](https://github.com/XVI99/typora-clear-study/releases/latest) 下载 Windows ZIP 并完整解压，或使用 GitHub 的 **Code → Download ZIP**。
+2. 首次配置或更新前，保存文档并关闭 Typora。
+3. 双击解压目录中的 **启动清简Typora.exe**。
+
+启动器会自动查找 Typora；找不到时，点「选择程序」，选中 Typora.exe。配置成功后会打开体验文档，之后双击即可启动。它会记住所选路径，已配置的版本再次启动时不会重写 Typora 的偏好设置。
+
+安装目录需要额外写入权限时，启动器提供「授权配置并启动」按钮。完成授权后，Typora 仍由原来的普通用户启动。有正在使用的 Typora 时，先提示保存关闭，不强制结束进程。
+
+「恢复原配置」按钮可恢复入口、主题和显示设置。原程序获取情况见 [下载与兼容说明](docs/DOWNLOADS.md)。本包提供我们自己的启动器和增强功能，需要已有兼容的 Typora 安装。
+
+### 手动安装（可选）
+
+保留 PowerShell 入口，便于便携版或自定义数据目录使用：
 
 ```powershell
 .\scripts\install.ps1
 ```
+
+手动首次配置且尚无 `profile.data` 时，可追加 `-InitializeProfile`；桌面启动器会自动处理这一情况。
 
 若系统提示脚本执行被阻止，可仅对本次启动使用：
 
@@ -90,12 +102,15 @@ Typora 升级可能覆盖加载入口。升级后先确认兼容范围，再运�
 
 拖动选区时只记录位置，执行格式操作时才处理当前段落。图片拖动只预览边框，松开鼠标后提交一次；斜杠菜单只检查当前输入段落。章节折叠仅在操作和必要的顶层结构变化时更新。页面切换只观察 `body` 的 class 属性，没有定时扫描全文。
 
+启动器只在启动和点击操作时检测，完成后退出，没有常驻后台服务。
+
 ## 源码与验证
 
 ```text
 src/        增强脚本
 themes/     Clear Study 主题
 scripts/    Windows 安装和恢复脚本
+launcher/   桌面启动器源码、清单和构建入口
 examples/   体验文档与本地示例图片
 tests/      快捷键与安装恢复验证
 docs/       已验证范围及限制
@@ -108,6 +123,8 @@ node --check .\src\typora-enhancements.js
 node --check .\src\typora-structure.js
 node .\tests\wheel.cjs
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\installer.tests.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\launcher.tests.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\launcher\build.ps1
 ```
 
 版本变化见 [CHANGELOG](CHANGELOG.md)。

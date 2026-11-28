@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$TyporaPath, [string]$DataPath, [switch]$Check)
+param([string]$TyporaPath, [string]$DataPath, [switch]$Check, [switch]$InitializeProfile)
 
 . (Join-Path $PSScriptRoot 'Common.ps1')
 $layout = Get-Layout $TyporaPath $DataPath
@@ -7,7 +7,9 @@ Assert-TyporaClosed
 if (-not (Test-Path -LiteralPath $layout.App)) {
     throw 'Unsupported Typora package: resources\app\window.html was not found. No files were changed.'
 }
-$settings = Read-Profile $layout.Profile
+$hadProfile = Test-Path -LiteralPath $layout.Profile -PathType Leaf
+if (-not $hadProfile -and $InitializeProfile) { $settings = [pscustomobject]@{} }
+else { $settings = Read-Profile $layout.Profile }
 $html = Remove-Loader ([IO.File]::ReadAllText($layout.App, $script:Utf8))
 $bodyEnd = $html.LastIndexOf('</body>', [StringComparison]::OrdinalIgnoreCase)
 if ($bodyEnd -lt 0) { throw 'The Typora entry page has no closing body tag. No files were changed.' }
@@ -32,7 +34,7 @@ if ($null -eq $manifest) {
     $backup = Join-Path $layout.Custom ('backups\' + $stamp)
     New-Item -ItemType Directory -Path $backup -Force | Out-Null
     Copy-Item -LiteralPath $layout.App -Destination (Join-Path $backup 'window.html')
-    Copy-Item -LiteralPath $layout.Profile -Destination (Join-Path $backup 'profile.data')
+    if ($hadProfile) { Copy-Item -LiteralPath $layout.Profile -Destination (Join-Path $backup 'profile.data') }
     if (Test-Path -LiteralPath $layout.Theme) { Copy-Item -LiteralPath $layout.Theme -Destination (Join-Path $backup 'clear-study.css') }
     $oldSettings = [ordered]@{}; $missingKeys = @()
     foreach ($name in @('theme','zoomFactor','zoomLevel','customZoom')) {
@@ -40,7 +42,7 @@ if ($null -eq $manifest) {
         if ($null -eq $settings.PSObject.Properties[$name]) { $missingKeys += $name }
     }
     $manifest = [pscustomobject]@{
-        schemaVersion=2; created=$stamp; app=$layout.App; profile=$layout.Profile; theme=$layout.Theme
+        schemaVersion=2; created=$stamp; app=$layout.App; profile=$layout.Profile; theme=$layout.Theme; profileCreated=(-not $hadProfile)
         backup=$backup; oldSettings=[pscustomobject]$oldSettings; missingKeys=$missingKeys
         originalWindowSha256=(Get-FileHash -LiteralPath $layout.App -Algorithm SHA256).Hash.ToLowerInvariant()
     }
