@@ -11,6 +11,9 @@ class Element {
   appendChild(element) { this.children.push(element); return element; }
   setAttribute() {}
   addEventListener(type, handler, options) { this.listeners[type] = { handler, options }; }
+  dispatchEvent() {}
+  focus() {}
+  select() {}
 }
 let tick, now = 1000;
 const memory = new Map();
@@ -21,7 +24,7 @@ const document = {
 };
 const window = { innerWidth: 1280, getSelection: () => null, File: { editor: { selection: {}, UserOp: {}, sourceView: {} } }, addEventListener(type, handler, options) { this[type] = { handler, options }; } };
 const context = { window, document, localStorage: { getItem: k => memory.get(k), setItem: (k,v) => memory.set(k,v) }, console,
-  Date: { now: () => now }, MutationObserver: class { observe() {} }, setInterval: fn => { tick = fn; return 1; }, clearInterval() {}, setTimeout() {}, clearTimeout() {} };
+  Date: { now: () => now }, Event: class {constructor(type) {this.type=type}}, MutationObserver: class { observe() {} }, setInterval: fn => { tick = fn; return 1; }, clearInterval() {}, setTimeout() {}, clearTimeout() {} };
 const script = fs.readFileSync(require('node:path').join(__dirname, '../src/typora-enhancements.js'), 'utf8');
 vm.runInNewContext(script, context); tick();
 const wheel = (ctrl, deltaY, inside = true, alt = false) => {
@@ -107,3 +110,30 @@ for (const mode of ['megamenu-opened', 'show-preference-panel']) {
   document.body.classList.remove(mode);
 }
 console.log('PASS: File menu and preferences leave document shortcuts and zoom untouched');
+
+const api = window.YsTyporaEnhancements;
+const pageSelect = bar.children.find(element => element.className === 'ys-page-width');
+assert.equal(api.pageWidth, 'auto');
+assert.equal(document.documentElement.style['--ys-page-width'], 'none');
+for (const width of ['920px', '1200px', '1400px', '90%', '30%', '100%', '320px', '7680px']) {
+  assert.equal(api.setPageWidth(width), true);
+  assert.equal(api.pageWidth, width);
+  assert.equal(memory.get('ys.typora.page-width.v1'), width);
+  assert.equal(document.documentElement.style['--ys-page-width'], width);
+}
+for (const invalid of ['29%', '101%', '319px', '7681px', '-1px', '920', '50vw', 'calc(100%)', 'Infinitypx']) {
+  assert.equal(api.setPageWidth(invalid), false);
+  assert.equal(api.pageWidth, '7680px');
+}
+assert.equal(api.setPageWidth(' 85 % '), true);
+assert.equal(api.pageWidth, '85%');
+assert.equal(pageSelect.value, '85%');
+assert.equal(api.setPageWidth('auto'), true);
+assert.equal(pageSelect.value, 'auto');
+assert.equal(document.documentElement.style['--ys-page-width'], 'none');
+api.setPageWidth('85%');
+const reloadedWindow = { ...window, YsTyporaEnhancements: undefined };
+vm.runInNewContext(script, { ...context, window: reloadedWindow }); tick();
+assert.equal(reloadedWindow.YsTyporaEnhancements.pageWidth, '85%');
+reloadedWindow.YsTyporaEnhancements.setPageWidth('auto');
+console.log('PASS: Page width presets, custom pixels/percentages, persistence, invalid input and reset');

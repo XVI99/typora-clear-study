@@ -4,6 +4,7 @@
   if (window.YsTyporaEnhancements) return;
   const scriptUrl = document.currentScript && document.currentScript.src;
   const KEY = 'ys.typora.editor-font-size.v1';
+  const PAGE_WIDTH_KEY = 'ys.typora.page-width.v1';
   const MAX_STYLE_SELECTION = 32768;
   const COLORS = [
     ['红', '#c43d4b'], ['橙', '#a45d18'], ['绿', '#257549'],
@@ -16,6 +17,8 @@
   let size = 18;
   try { size = Math.max(12, Math.min(48, Number(localStorage.getItem(KEY)) || 18)); } catch (_) {}
   let root, popup, sizeLabel, status, saved, heading, swatches, picker, cursor, headingSelect, applying = false, toastTimer;
+  let pageWidth = 'auto', pageSelect, pageCustomOption, pagePopup, pageInput, pageError;
+  try { pageWidth = parsePageWidth(localStorage.getItem(PAGE_WIDTH_KEY)) || 'auto'; } catch (_) {}
   let paletteMode = 'foreground';
   let formatSample = null;
   const COLOR_KEY = 'ys.typora.colors.v1';
@@ -26,7 +29,7 @@
     Object.keys(lastColors).forEach(function (mode) { if (/^#[0-9a-f]{6}$/i.test(stored[mode])) lastColors[mode] = stored[mode]; });
   } catch (_) {}
   let headingMenuOpen = false, headingContext = null;
-  const api = { version: '1.5.0', get fontSize() { return size; }, isEditorView: isEditorView, headingInfo: headingInfo, notify: message, refreshHeading: function () { capture(); } };
+  const api = { version: '1.5.1', get fontSize() { return size; }, get pageWidth() { return pageWidth; }, setPageWidth: setPageWidth, isEditorView: isEditorView, headingInfo: headingInfo, notify: message, refreshHeading: function () { capture(); } };
   window.YsTyporaEnhancements = api;
 
   function editor() { return window.File && window.File.editor; }
@@ -54,6 +57,54 @@
   function isInWrite(node) {
     const write = document.getElementById('write');
     return !!write && !!node && (write === node || write.contains(node));
+  }
+  function parsePageWidth(value) {
+    value = String(value || '').toLowerCase().replace(/\s/g, '');
+    if (value === 'auto') return value;
+    const match = /^(\d+)(px|%)$/.exec(value);
+    if (!match) return null;
+    const width = Number(match[1]), percent = match[2] === '%';
+    if (!Number.isFinite(width) || width < (percent ? 30 : 320) || width > (percent ? 100 : 7680)) return null;
+    return width + match[2];
+  }
+  function updatePageSelect() {
+    const preset = ['auto', '920px', '1200px'].indexOf(pageWidth) >= 0;
+    pageCustomOption.hidden = preset;
+    pageCustomOption.value = preset ? 'current' : pageWidth;
+    pageCustomOption.textContent = '页宽 · ' + pageWidth;
+    pageSelect.value = pageWidth;
+  }
+  function setPageWidth(next) {
+    const value = parsePageWidth(next);
+    if (!value) return false;
+    pageWidth = value;
+    document.documentElement.style.setProperty('--ys-page-width', value === 'auto' ? 'none' : value);
+    updatePageSelect();
+    try { localStorage.setItem(PAGE_WIDTH_KEY, value); } catch (_) {}
+    const ed = editor();
+    if (ed && ed.sourceView && ed.sourceView.cm) ed.sourceView.cm.refresh();
+    // View-only changes: refresh floating controls without touching Markdown or undo.
+    root.dispatchEvent(new Event('ys-page-widthchange'));
+    return true;
+  }
+  function openPageWidth() {
+    popup.hidden = true; status.hidden = true;
+    updatePageSelect();
+    pageInput.value = pageWidth === 'auto' ? '90%' : pageWidth;
+    pageError.hidden = true; pagePopup.hidden = false;
+    positionPagePopup();
+    pageInput.focus(); pageInput.select();
+  }
+  function positionPagePopup() {
+    const rect = pageSelect.getBoundingClientRect();
+    pagePopup.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 286)) + 'px';
+    pagePopup.style.top = ((root.getBoundingClientRect().height || 49) + 8) + 'px';
+  }
+  function applyPageWidth() {
+    if (!setPageWidth(pageInput.value)) {
+      pageError.hidden = false; pageInput.focus(); return;
+    }
+    pagePopup.hidden = true; pageSelect.focus();
   }
   function headingInfo(element) {
     if (!element) return { value: 'paragraph', level: 0, block: null, node: null };
@@ -351,6 +402,7 @@
     });
   }
   function togglePalette(mode) {
+    pagePopup.hidden = true;
     capture(true);
     const close = !popup.hidden && paletteMode === mode;
     paletteMode = mode;
@@ -366,6 +418,7 @@
     try { localStorage.setItem(COLOR_KEY, JSON.stringify(lastColors)); } catch (_) {}
   }
   function applyCurrent(mode) {
+    pagePopup.hidden = true;
     capture(true);
     paletteMode = mode;
     popup.hidden = true;
@@ -449,7 +502,7 @@
     style.id = 'clear-study-enhancement-style';
     style.textContent = `
       @media screen {
-        #write { font-size: var(--ys-editor-font-size, 18px) !important; }
+        #write { font-size: var(--ys-editor-font-size, 18px) !important; box-sizing:border-box; width:calc(100% - var(--ys-page-gutter,24px) - var(--ys-page-gutter,24px)) !important; max-width:var(--ys-page-width,none) !important; margin-left:auto !important; margin-right:auto !important; }
         #write .md-html-inline > .md-meta { display: none !important; }
         body.ys-toolbar-ready:not(.megamenu-opened):not(.show-preference-panel) #write { margin-top: 86px !important; }
         body.ys-toolbar-ready:not(.megamenu-opened):not(.show-preference-panel) #typora-sidebar { top: 82px !important; }
@@ -467,6 +520,10 @@
       #ys-typora-tools select:hover { background: #f0f3f8; }
       #ys-typora-tools .ys-size { width: 70px; font-variant-numeric: tabular-nums; }
       #ys-typora-tools .ys-heading { width: 100px; }
+      #ys-typora-tools .ys-page-width { width: 139px; }
+      #ys-typora-tools .ys-page-input { width:100%; height:34px; padding:5px 8px; margin:8px 0; border:1px solid #cbd5e1; border-radius:5px; font:inherit; color:#334155; background:#fff; }
+      #ys-typora-tools .ys-page-error { margin:4px 0 8px; color:#b42335; font-size:12px; }
+      #ys-typora-tools .ys-page-actions { display:flex; justify-content:space-between; gap:8px; }
       #ys-typora-tools .ys-separator { height: 23px; border-left: 1px solid #e9ebef; margin: 0 7px; }
       #ys-typora-tools .ys-inline { font: 18px/22px Georgia,serif; }
       #ys-typora-tools .ys-color-group { display: flex; align-items: center; }
@@ -555,6 +612,24 @@
       else if (value === 'indent' || value === 'no-indent') paragraphStyle({'text-indent':value === 'indent' ? '2em' : '0'});
       else paragraphStyle({'line-height':value});
     }); bar.appendChild(paragraph);
+    pageSelect = document.createElement('select'); pageSelect.className = 'ys-page-width'; pageSelect.title = '阅读页宽：随窗口适配或自定义，不改变打印纸张'; pageSelect.setAttribute('aria-label', '阅读页宽');
+    [['auto','页宽 · 自适应'],['920px','页宽 · 920px'],['1200px','页宽 · 1200px'],['current','当前自定义页宽'],['custom','自定义页宽…']].forEach(function (item) {
+      const option = document.createElement('option'); option.value = item[0]; option.textContent = item[1]; pageSelect.appendChild(option);
+      if (item[0] === 'current') pageCustomOption = option;
+    });
+    pageSelect.addEventListener('change', function () {
+      if (pageSelect.value === 'custom') openPageWidth();
+      else { setPageWidth(pageSelect.value); pagePopup.hidden = true; }
+    }); bar.appendChild(pageSelect);
+    pagePopup = document.createElement('div'); pagePopup.className = 'ys-popup ys-page-popup'; pagePopup.hidden = true; pagePopup.setAttribute('aria-label', '自定义阅读页宽');
+    const pageTitle = document.createElement('label'); pageTitle.className = 'ys-popup-title'; pageTitle.textContent = '自定义阅读页宽'; pageTitle.htmlFor = 'ys-page-width-input'; pagePopup.appendChild(pageTitle);
+    pageInput = document.createElement('input'); pageInput.id = 'ys-page-width-input'; pageInput.className = 'ys-page-input'; pageInput.type = 'text'; pageInput.maxLength = 12; pageInput.placeholder = '例如 1400px 或 90%'; pageInput.setAttribute('aria-label', '页面宽度'); pagePopup.appendChild(pageInput);
+    pageInput.addEventListener('keydown', function (event) { if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); applyPageWidth(); } });
+    pageError = document.createElement('div'); pageError.className = 'ys-page-error'; pageError.hidden = true; pageError.textContent = '请输入 320–7680px 或 30–100%'; pageError.setAttribute('role', 'alert'); pagePopup.appendChild(pageError);
+    const pageActions = document.createElement('div'); pageActions.className = 'ys-page-actions';
+    pageActions.appendChild(button('恢复自适应', '随编辑区域的可用宽度适配', function () { setPageWidth('auto'); pagePopup.hidden = true; pageSelect.focus(); }));
+    pageActions.appendChild(button('应用', '应用阅读页宽并记住选择', applyPageWidth)); pagePopup.appendChild(pageActions);
+    const pageHint = document.createElement('div'); pageHint.className = 'ys-hint'; pageHint.textContent = '百分比相对编辑区；窄窗口自动收缩。高度随内容延伸，设置只影响本机阅读。'; pagePopup.appendChild(pageHint);
     popup = document.createElement('div'); popup.className = 'ys-popup'; popup.hidden = true;
     heading = document.createElement('div'); heading.className = 'ys-popup-title'; popup.appendChild(heading);
     swatches = document.createElement('div'); swatches.className = 'ys-swatches';
@@ -565,7 +640,7 @@
     const hint = document.createElement('div'); hint.className = 'ys-hint'; hint.textContent = '先选中一段正文 · Ctrl+Z 撤销'; popup.appendChild(hint);
     renderPalette();
     status = document.createElement('div'); status.className = 'ys-status'; status.hidden = true; status.setAttribute('role', 'status');
-    root.appendChild(popup); root.appendChild(status); root.appendChild(bar); document.body.appendChild(root);
+    root.appendChild(popup); root.appendChild(status); root.appendChild(bar); root.appendChild(pagePopup); document.body.appendChild(root);
     document.body.classList.add('ys-toolbar-ready'); updateIndicators();
     // Typora changes these body classes when opening its file menu or preferences.
     // Observe only the view state, never editor text or document descendants.
@@ -576,15 +651,19 @@
       editorView = active;
       if (!active) {
         saved = null; cursor = null; headingContext = null; headingMenuOpen = false;
-        popup.hidden = true; status.hidden = true;
+        popup.hidden = true; pagePopup.hidden = true; status.hidden = true;
       }
       root.dispatchEvent(new Event('ys-editor-viewchange'));
     }).observe(document.body, {attributes:true,attributeFilter:['class']});
     document.addEventListener('selectionchange', function () { capture(); });
-    document.addEventListener('mousedown', function (event) { if (!root.contains(event.target)) popup.hidden = true; });
+    window.addEventListener('resize', function () { if (!pagePopup.hidden) positionPagePopup(); }, {passive:true});
+    document.addEventListener('mousedown', function (event) {
+      if (!root.contains(event.target)) popup.hidden = true;
+      if (!pagePopup.contains(event.target) && event.target !== pageSelect) pagePopup.hidden = true;
+    });
     window.addEventListener('keydown', function (event) {
       if (!isEditorView()) return;
-      if (event.key === 'Escape') popup.hidden = true;
+      if (event.key === 'Escape') { popup.hidden = true; pagePopup.hidden = true; updatePageSelect(); }
       if (!event.ctrlKey || !event.altKey || event.shiftKey || event.metaKey || event.isComposing || event.repeat) return;
       const key = String(event.key || '').toLowerCase();
       if (event.code === 'KeyV' || key === 'v') { event.preventDefault(); event.stopImmediatePropagation(); paintFormat(); return; }
@@ -605,6 +684,7 @@
       lastWheel = now; setSize(size + (event.deltaY < 0 ? 1 : -1));
     }, { capture: true, passive: false });
     setSize(size);
+    setPageWidth(pageWidth);
     capture();
     if (scriptUrl) {
       const extension = document.createElement('script'); extension.src = new URL('typora-structure.js', scriptUrl).href;

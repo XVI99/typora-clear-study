@@ -23,7 +23,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 #write {
-  max-width: 920px;
+  box-sizing: border-box;
+  max-width: none;
   margin: 24px auto 40px;
   padding: 44px 56px 120px;
   background: #fff;
@@ -122,11 +123,16 @@ body {
 header, footer, .context-menu, .megamenu-content { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
 #typora-quick-open { background: #fff; border: 1px solid #dfe6f0; border-radius: 10px; box-shadow: 0 12px 40px #223b6720; }
 .ty-preferences .window-content { background: #f7f9fc; }
+@media screen {
+  #write { width:calc(100% - var(--ys-page-gutter,24px) - var(--ys-page-gutter,24px)); max-width:var(--ys-page-width,none); }
+}
 @media screen and (max-width: 1000px) {
-  #write { margin: 16px 20px 30px; padding: 32px 34px 110px; }
+  :root { --ys-page-gutter:16px; }
+  #write { margin: 16px auto 30px; padding: 32px 34px 110px; }
 }
 @media screen and (max-width: 600px) {
-  #write { margin: 10px 8px 24px; padding: 24px 20px 100px; border-radius: 8px; }
+  :root { --ys-page-gutter:8px; }
+  #write { margin: 10px auto 24px; padding: 24px 20px 100px; border-radius: 8px; }
 }
 @media print {
   body { background: #fff; }

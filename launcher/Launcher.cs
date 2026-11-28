@@ -11,7 +11,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Clear Study Launcher")]
 [assembly: AssemblyDescription("Configure and start an existing compatible Typora installation")]
-[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.5.1.0")]
 
 internal static class Program
 {

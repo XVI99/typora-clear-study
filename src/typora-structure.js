@@ -217,6 +217,7 @@
   });
   document.addEventListener('scroll',scheduleImage,{capture:true,passive:true});
   window.addEventListener('resize',scheduleImage);
+  tools.addEventListener('ys-page-widthchange',scheduleImage);
 
   const commands = [
     {label:'表格',alias:'table biaoge',hint:'3 列',text:'| 列 1 | 列 2 | 列 3 |\n| --- | --- | --- |\n| 内容 | 内容 | 内容 |\n\n'},
