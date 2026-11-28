@@ -1,0 +1,14 @@
+# Local Typora data and backups must stay on the installing computer.
+profile.data
+manifest.json
+backups/
+ys-custom/
+work/
+node_modules/
+*.log
+*.zip
+*.tmp
+.env
+.env.*
+Thumbs.db
+.DS_Store

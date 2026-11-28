@@ -1,0 +1,148 @@
+/* Clear Study — a local Chinese reading and writing theme. */
+:root {
+  --bg-color: #f5f7fb;
+  --text-color: #334155;
+  --side-bar-bg-color: #eef2f8;
+  --control-text-color: #64748b;
+  --primary-color: #3267ab;
+  --primary-btn-border-color: #3267ab;
+  --active-file-bg-color: #dfe9f7;
+  --active-file-text-color: #234c80;
+  --item-hover-bg-color: #e5edf8;
+  --search-select-bg-color: #fef0ba;
+  --select-text-bg-color: #d5e5ff;
+  --window-border: 1px solid #dfe5ef;
+  --monospace: "Cascadia Code", "Consolas", "Microsoft YaHei", monospace;
+}
+html { font-size: 16px; }
+body {
+  font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  color: #334155;
+  background: #f5f7fb;
+  line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+#write {
+  max-width: 920px;
+  margin: 24px auto 40px;
+  padding: 44px 56px 120px;
+  background: #fff;
+  border: 1px solid #e5eaf2;
+  border-radius: 12px;
+  box-shadow: 0 6px 26px rgba(34, 59, 103, .04);
+  font-size: 18px;
+  line-height: 1.85;
+  overflow-wrap: break-word;
+}
+#write > :first-child { margin-top: 0; }
+#write h1, #write h2, #write h3, #write h4, #write h5, #write h6 {
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-weight: 650;
+  line-height: 1.45;
+  margin-top: 1.55em;
+  margin-bottom: .65em;
+}
+#write h1 { color: #223b67; font-size: 2.05em; padding-bottom: .45em; border-bottom: 2px solid #e4ebf5; }
+#write h2 { color: #285e9c; font-size: 1.55em; padding-bottom: .25em; border-bottom: 1px solid #edf0f6; }
+#write h3 { color: #0f766e; font-size: 1.28em; }
+#write h4 { color: #7554a3; font-size: 1.12em; }
+#write h5 { color: #96683b; font-size: 1em; }
+#write h6 { color: #697587; font-size: .95em; }
+#write p { margin: .85em 0; }
+#write strong { color: #24558f; font-weight: 700; }
+#write em { color: #855d37; }
+/* Explicit text colors take precedence over this theme's emphasis colors. */
+#write span[style^="color:"] strong, #write span[style*=";color:"] strong, #write span[style*="; color:"] strong,
+#write span[style^="color:"] em, #write span[style*=";color:"] em, #write span[style*="; color:"] em,
+#write span[style^="color:"] a, #write span[style*=";color:"] a, #write span[style*="; color:"] a,
+#write span[style^="color:"] code, #write span[style*=";color:"] code, #write span[style*="; color:"] code { color: inherit; }
+#write a { color: #2563a5; text-decoration: none; border-bottom: 1px solid #c7d9f2; }
+#write a:hover { color: #17487d; border-bottom-color: #2563a5; }
+#write ul, #write ol { padding-left: 1.75em; }
+#write li { margin: .28em 0; }
+#write li > p { margin: .25em 0; }
+#write li::marker { color: #6388b7; }
+#write blockquote {
+  margin: 1.15em 0;
+  padding: .55em 1.1em;
+  color: #526780;
+  background: #f1f6fd;
+  border-left: 4px solid #8fb1de;
+  border-radius: 0 8px 8px 0;
+}
+#write blockquote > :first-child { margin-top: .25em; }
+#write blockquote > :last-child { margin-bottom: .25em; }
+#write code, #write tt {
+  font-family: var(--monospace);
+  font-size: .88em;
+  color: #8d4162;
+  background: #f6f2f7;
+  border: 1px solid #ece6ef;
+  border-radius: 4px;
+  padding: .1em .3em;
+}
+#write .md-fences {
+  font-family: var(--monospace);
+  font-size: .86em;
+  line-height: 1.65;
+  color: #354a61;
+  background: #f5f7fb;
+  border: 1px solid #e3e9f2;
+  border-radius: 8px;
+  padding: 16px 18px;
+  margin: 1.25em 0;
+}
+#write .md-fences code { color: inherit; background: none; padding: 0; border: 0; }
+.cm-s-inner .cm-keyword { color: #8057a8; }
+.cm-s-inner .cm-string { color: #28775e; }
+.cm-s-inner .cm-number, .cm-s-inner .cm-atom { color: #ac6340; }
+.cm-s-inner .cm-comment { color: #8593a4; }
+.cm-s-inner .cm-def, .cm-s-inner .cm-variable-2 { color: #356ca7; }
+#write mark { color: #6b531b; background: #fff0b7; padding: .08em .2em; border-radius: 3px; }
+#write hr { height: 1px; margin: 2em 0; border: 0; background: #e1e7f0; }
+#write table { margin: 1.2em 0; font-size: .93em; border-collapse: collapse; }
+#write th, #write td { padding: .55em .85em; border: 1px solid #dfe6f0; }
+#write th { color: #385675; background: #edf3fa; font-weight: 650; }
+#write tr:nth-child(even) { background: #f8fafd; }
+#write .md-meta, #write .md-tag { color: #9aa8ba; }
+#write .md-toc { padding: .8em 1.1em; background: #f6f8fc; border-radius: 8px; }
+#write .md-toc a { border: 0; }
+#write pre.md-meta-block { color: #748298; background: #f6f8fc; border: 1px solid #e5eaf2; border-radius: 8px; padding: 1em; }
+#write .md-task-list-item > input { margin-left: -1.35em; accent-color: #467cb9; }
+#typora-sidebar { background: #eef2f8; border-right: 1px solid #e0e6ef; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+.sidebar-tabs { border-bottom: 1px solid #dfe6f0; }
+.sidebar-tab { color: #6e7f94; }
+.sidebar-tab.active { color: #285e9c; font-weight: 650; }
+.file-node-content { border-radius: 5px; }
+.file-node-content:hover { background: #e4ecf8; }
+.file-node-content.active, .file-list-item.active { background: #dfe9f7; color: #234c80; }
+.outline-item { padding-top: 4px; padding-bottom: 4px; }
+.outline-active, .outline-active strong { color: #285e9c; }
+.outline-item:hover { background: #e4ecf8; border-radius: 5px; }
+header, footer, .context-menu, .megamenu-content { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
+#typora-quick-open { background: #fff; border: 1px solid #dfe6f0; border-radius: 10px; box-shadow: 0 12px 40px #223b6720; }
+.ty-preferences .window-content { background: #f7f9fc; }
+@media screen and (max-width: 1000px) {
+  #write { margin: 16px 20px 30px; padding: 32px 34px 110px; }
+}
+@media screen and (max-width: 600px) {
+  #write { margin: 10px 8px 24px; padding: 24px 20px 100px; border-radius: 8px; }
+}
+@media print {
+  body { background: #fff; }
+  #write { max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; font-size: 11pt; }
+  #write h1, #write h2, #write h3 { page-break-after: avoid; }
+  #write pre, #write blockquote, #write table { page-break-inside: avoid; }
+}
+/* Typora's expanded editing representation of a heading is a p[mdlike=hN]. */
+#write p[mdlike="h1"], #write p[mdlike="h2"], #write p[mdlike="h3"],
+#write p[mdlike="h4"], #write p[mdlike="h5"], #write p[mdlike="h6"] {
+  font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-weight:650;line-height:1.45;margin-top:1.55em;margin-bottom:.65em;
+}
+#write p[mdlike="h1"] { color:#223b67;font-size:2.05em;padding-bottom:.45em;border-bottom:2px solid #e4ebf5; }
+#write p[mdlike="h2"] { color:#285e9c;font-size:1.55em;padding-bottom:.25em;border-bottom:1px solid #edf0f6; }
+#write p[mdlike="h3"] { color:#0f766e;font-size:1.28em; }
+#write p[mdlike="h4"] { color:#7554a3;font-size:1.12em; }
+#write p[mdlike="h5"] { color:#96683b;font-size:1em; }
+#write p[mdlike="h6"] { color:#697587;font-size:.95em; }
+#write > p[mdlike]:first-child { margin-top:0; }
