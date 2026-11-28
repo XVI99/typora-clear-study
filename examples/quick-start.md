@@ -4,6 +4,10 @@
 
 ## 文字颜色与字号
 
+普通文字和**加粗文字**应保持相同的文字颜色，加粗只改变粗细。
+
+<span style="color:#c43d4b">手动设成红色的文字，<strong>加粗后仍保持红色</strong>。</span>
+
 选中这句话中的几个字，按 Ctrl+Alt+C 应用文字颜色，Ctrl+Alt+H 应用背景色。
 
 <span style="color:#285fa8;background-color:#dbeafe;font-size:24px;font-weight:700">这是一处样本格式。</span>

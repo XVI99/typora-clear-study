@@ -49,7 +49,7 @@ body {
 #write h5 { color: #96683b; font-size: 1em; }
 #write h6 { color: #697587; font-size: .95em; }
 #write p { margin: .85em 0; }
-#write strong { color: #24558f; font-weight: 700; }
+#write strong, #write b { color: inherit; font-weight: 700; }
 #write em { color: #855d37; }
 /* Explicit text colors take precedence over this theme's emphasis colors. */
 #write span[style^="color:"] strong, #write span[style*=";color:"] strong, #write span[style*="; color:"] strong,
