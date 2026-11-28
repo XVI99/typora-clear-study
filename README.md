@@ -2,7 +2,7 @@
 
 给 Windows Typora 添加常用格式栏、直接配色快捷键、图片缩放、逐章折叠和斜杠插入菜单。
 
-下载完整 ZIP，解压后双击 **启动清简Typora.exe**，即可自动配置并启动已安装的兼容 Typora。首次使用无需手动运行命令，也无需先生成配置文件。
+下载 Release 中的 Windows ZIP 并完整解压。尚未安装兼容 Typora 时，先运行附带的 **typora-setup-x64(1).exe**；安装完成后双击 **启动清简Typora.exe**，即可自动配置并启动。首次配置无需手动运行命令，也无需先生成配置文件。
 
 **当前版本：1.5.0。编辑增强已在 Windows 的 Typora 0.9.96 上实际验证。** 启动器只为已验证的版本自动配置；其他版本会提示尚未适配。兼容范围见 [验证记录](docs/TESTING.md)。
 
@@ -27,15 +27,18 @@
 
 ## 安装
 
-1. 在本仓库的 [Releases](https://github.com/XVI99/typora-clear-study/releases/latest) 下载 Windows ZIP 并完整解压，或使用 GitHub 的 **Code → Download ZIP**。
-2. 首次配置或更新前，保存文档并关闭 Typora。
-3. 双击解压目录中的 **启动清简Typora.exe**。
+1. 在本仓库的 [Releases](https://github.com/XVI99/typora-clear-study/releases/latest) 下载 Windows ZIP 并完整解压。
+2. 尚未安装兼容 Typora 时，先运行包中的 **typora-setup-x64(1).exe**（产品版本 0.9.96）。已有兼容版本可跳过这一步。
+3. 首次配置或更新前，保存文档并关闭 Typora。
+4. 双击解压目录中的 **启动清简Typora.exe**。
+
+GitHub 的 **Code → Download ZIP** 提供源码和清简启动器，不包含 Typora 安装包；需要完整安装包时请使用 Release 的 Windows ZIP。
 
 启动器会自动查找 Typora；找不到时，点「选择程序」，选中 Typora.exe。配置成功后会打开体验文档，之后双击即可启动。它会记住所选路径，已配置的版本再次启动时不会重写 Typora 的偏好设置。
 
 安装目录需要额外写入权限时，启动器提供「授权配置并启动」按钮。完成授权后，Typora 仍由原来的普通用户启动。有正在使用的 Typora 时，先提示保存关闭，不强制结束进程。
 
-「恢复原配置」按钮可恢复入口、主题和显示设置。原程序获取情况见 [下载与兼容说明](docs/DOWNLOADS.md)。本包提供我们自己的启动器和增强功能，需要已有兼容的 Typora 安装。
+「恢复原配置」按钮可恢复入口、主题和显示设置。安装包信息见 [下载与兼容说明](docs/DOWNLOADS.md)。清简启动器为已安装的兼容 Typora 应用增强功能，不会自动运行附带的 Typora 安装程序。
 
 ### 手动安装（可选）
 
