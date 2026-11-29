@@ -20,6 +20,7 @@
       #ys-insertion-caret.ys-caret-blink { animation:ys-caret-blink 1.1s steps(1,end) infinite; }
       body.ys-caret-configured .CodeMirror-focused .CodeMirror-cursor { border-left:var(--ys-caret-width,3px) solid var(--ys-caret-color,#285fa8) !important;transform:scaleY(var(--ys-caret-scale,1.1));transform-origin:top; }
       body.ys-caret-steady .CodeMirror-focused .CodeMirror-cursor { visibility:visible !important; }
+      body.ys-caret-configured:not(.ys-caret-steady) .CodeMirror-focused .CodeMirror-cursor { visibility:visible!important;animation:ys-caret-blink 1.1s steps(1,end) infinite; }
     }
     @keyframes ys-caret-blink { 0%,55%{opacity:1} 56%,100%{opacity:0} }
     #ys-typora-tools .ys-caret-panel label { display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0; }
@@ -55,22 +56,26 @@
     panel.style.top=(tools.getBoundingClientRect().height+8)+'px';
   }
   button.addEventListener('mousedown',function (event) {event.preventDefault();});button.addEventListener('click',show);
+  function saveFields() {configure({enabled:true,width:width.value,height:height.value,color:color.value,blink:blink.checked});}
+  [width,height,color,blink].forEach(function (input) {input.addEventListener('change',saveFields);});
+  color.addEventListener('input',saveFields);
   const actions=document.createElement('div');actions.className='ys-caret-actions';panel.appendChild(actions);
   function action(label,handler) {const item=document.createElement('button');item.type='button';item.textContent=label;item.addEventListener('click',handler);actions.appendChild(item);}
   action('使用原生光标',function () {configure(Object.assign({},settings,{enabled:false}));panel.hidden=true;});
-  action('应用',function () {configure({enabled:true,width:width.value,height:height.value,color:color.value,blink:blink.checked});panel.hidden=true;});
-  const hint=document.createElement('div');hint.className='ys-hint';hint.textContent='默认蓝色、3px、常亮。只影响本机 Typora 显示。';panel.appendChild(hint);
+  action('完成',function () {saveFields();panel.hidden=true;});
+  const hint=document.createElement('div');hint.className='ys-hint';hint.textContent='修改后自动保存，仅影响本机 Typora。';panel.appendChild(hint);
+  function hideCaret() {caret.hidden=true;write.classList.remove('ys-caret-active');}
   function update() {
-    raf=0;caret.hidden=true;write.classList.remove('ys-caret-active');
-    if(!settings.enabled||!api.isEditorView()||document.hidden||!document.hasFocus())return;
+    raf=0;
+    if(!settings.enabled||!api.isEditorView()||document.hidden||!document.hasFocus())return hideCaret();
     const editor=window.File&&window.File.editor,selection=window.getSelection();
-    if(!editor||window.File.isLocked||editor.sourceView.inSourceMode||!selection||!selection.isCollapsed||!selection.rangeCount||!write.contains(selection.anchorNode))return;
+    if(!editor||window.File.isLocked||editor.sourceView.inSourceMode||!selection||!selection.isCollapsed||!selection.rangeCount||!write.contains(selection.anchorNode))return hideCaret();
     const active=document.activeElement;
-    if(active!==write&&!write.contains(active))return;
-    if(active&&/^(INPUT|TEXTAREA)$/.test(active.tagName))return;
+    if(active!==write&&!write.contains(active))return hideCaret();
+    if(active&&/^(INPUT|TEXTAREA)$/.test(active.tagName))return hideCaret();
     const range=selection.getRangeAt(0);let rect=range.getBoundingClientRect();
     const element=selection.anchorNode.nodeType===1?selection.anchorNode:selection.anchorNode.parentElement;
-    if(element.closest('.CodeMirror,.md-math-block,.md-htmlblock,input,textarea'))return;
+    if(element.closest('.CodeMirror,.md-math-block,.md-htmlblock,input,textarea'))return hideCaret();
     const computed=getComputedStyle(element),line=parseFloat(computed.lineHeight)||parseFloat(computed.fontSize)*1.6||24;
     if(hintPosition&&hintPosition.file===window.File.filePath){
       const block=hintPosition.element.isConnected?hintPosition.element:hintPosition.cid&&editor.findElemById(hintPosition.cid)[0];
@@ -96,7 +101,7 @@
       if(!rect.height){const r=element.getBoundingClientRect();rect={left:r.left+(parseFloat(computed.paddingLeft)||0),top:r.top+(parseFloat(computed.paddingTop)||0),height:line};}
     }
     const top=tools.getBoundingClientRect().bottom,bounds=write.getBoundingClientRect(),h=Math.max(8,rect.height*settings.height/100),y=rect.top-(h-rect.height)/2;
-    if(y+h<top||y>innerHeight||rect.left<bounds.left-1||rect.left>bounds.right+1)return;
+    if(y+h<top||y>innerHeight||rect.left<bounds.left-1||rect.left>bounds.right+1)return hideCaret();
     Object.assign(caret.style,{left:Math.min(innerWidth-settings.width,rect.left)+'px',top:Math.max(top,y)+'px',width:settings.width+'px',height:Math.min(h,innerHeight-Math.max(top,y))+'px'});
     caret.hidden=false;write.classList.add('ys-caret-active');
   }

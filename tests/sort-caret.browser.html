@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Clear Study save sorting and caret regression</title>
+<style>body{margin:0;font:18px sans-serif}#ys-typora-tools{height:40px}#write{margin:40px 280px 0 20px;min-height:200px}#write p{line-height:32px}.ys-popup{position:absolute;right:10px;top:45px;background:white;padding:10px}[hidden]{display:none!important}.CodeMirror-cursor{height:20px}</style></head><body>
+<aside id="typora-sidebar" class="active-tab-files"><div id="sidebar-content"></div></aside>
+<div id="ys-typora-tools"><div class="ys-bar"></div></div>
+<div id="write" contenteditable="true"><p cid="p1">光标闪烁验证文字。</p></div>
+<div class="CodeMirror-focused"><div class="CodeMirror-cursor"></div></div><pre id="results"></pre>
+<script>
+const reloadPhase=new URLSearchParams(location.search).has('reload');
+if(!reloadPhase)['ys.typora.file-sort.v1','ys.typora.caret.v1'].forEach(key=>localStorage.removeItem(key));
+let sortCalls=0,appendCalls=0;
+const collator=new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'});
+const library={sortType:-2,compareItem(a,b){const type=this.sortType;return type===2?a.lastModified-b.lastModified:type===-2?b.lastModified-a.lastModified:type===1?a.name.localeCompare(b.name):type===-1?b.name.localeCompare(a.name):(type===-3?-1:1)*collator.compare(a.name,b.name);},
+ setSortType(value){sortCalls++;this.sortType=value;this.fileList.items.sort(this.compareItem.bind(this));},
+ fileList:{items:[],appendItemToView(item,update,fragment,options){appendCalls++;this.items=this.items.filter(other=>other.path!==item.path);this.items.push(item);this.items.sort(library.compareItem.bind(library));return {item,update,fragment,options};}}};
+window.File={filePath:'regression.md',isLocked:false,editor:{library,sourceView:{inSourceMode:false},getMarkElem(node){return[(node.nodeType===1?node:node.parentElement).closest('[cid]')]},findElemById(id){return[document.querySelector('[cid="'+id+'"]')]}}};
+window.YsTyporaEnhancements={isEditorView:()=>true};
+</script><script src="../src/typora-files.js"></script><script src="../src/typora-caret.js"></script>
+<script>
+window.addEventListener('load',async()=>{
+const wait=()=>new Promise(resolve=>setTimeout(resolve,70)),assert=(value,message)=>{if(!value)throw new Error(message)},result={viewport:innerWidth,dpr:devicePixelRatio,reload:reloadPhase,checks:[]};
+try{
+const api=window.YsTyporaEnhancements,button=document.querySelector('.ys-bar button'),blink=document.querySelector('input[aria-label="闪烁"]');
+if(reloadPhase){
+ assert(api.caret.settings.blink===true&&blink.checked,'Blink preference was lost after reload');assert(api.caret.settings.width===6&&api.caret.settings.height===150,'Other caret dimensions were lost');assert(api.fileSort.value===0,'Sort preference was lost after reload');result.checks.push('blink, dimensions and name sorting survive a full page reload');
+}else{
+ const paths=['D:\\notes\\第1章.md','D:\\notes\\第2章.md','D:\\notes\\第10章.md'];
+ for(const type of [0,-3,1,-1,2,-2]){
+  api.fileSort.set(type);library.fileList.items=paths.map((path,index)=>({path,name:path.split('\\').pop(),lastModified:index+1,summary:'old'}));library.fileList.items.sort(library.compareItem.bind(library));
+  const initialOrder=library.fileList.items.map(item=>item.path),calls=sortCalls;
+  const returned=library.fileList.appendItemToView({path:paths[1],name:'\n\t第2章.md\n  ',lastModified:99,summary:'new'},true,null,{keep:true});
+  assert(returned.item.name==='第2章.md','Save kept whitespace from the native sidebar label');assert(returned.update&&returned.options.keep,'Native update arguments or return value changed');assert(returned.item.summary==='new','Save lost the updated summary');assert(sortCalls===calls,'Save forced a full sorter refresh');
+  if(Math.abs(type)!==2)assert(library.fileList.items.map(item=>item.path).join('|')===initialOrder.join('|'),'Save changed name ordering '+type);
+  else assert(library.fileList.items[type===2?2:0].path===paths[1],'Modification-time sorting failed to move the saved file '+type);
+ }
+ const forwards=library.fileList.appendItemToView({path:'D:/notes/ leading file.md',name:'display label',lastModified:1});assert(forwards.item.name===' leading file.md','Path normalization trimmed a real filename or failed on forward slashes');api.fileSort.set(0);result.checks.push('save preserves all name orders and respects both time orders, with no full sorter refresh');
+ api.caret.configure({enabled:true,width:6,height:150,color:'#285fa8',blink:false});button.click();blink.click();assert(api.caret.settings.blink===true,'Checkbox did not apply immediately');assert(JSON.parse(localStorage.getItem('ys.typora.caret.v1')).blink===true,'Checkbox did not save immediately');
+ document.body.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));button.click();assert(blink.checked,'Reopening the panel reset the checkbox');document.body.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));result.checks.push('checking blink applies and saves without pressing Done');
+ const write=document.getElementById('write'),text=write.querySelector('p').firstChild,range=document.createRange();range.setStart(text,2);range.collapse(true);write.focus();getSelection().removeAllRanges();getSelection().addRange(range);api.caret.refresh();await wait();
+ const caret=document.getElementById('ys-insertion-caret');assert(!caret.hidden,'Custom caret was not visible in the editor');let animation=caret.getAnimations()[0];assert(animation,'Blink animation was not running');animation.pause();animation.currentTime=0;assert(getComputedStyle(caret).opacity==='1','Blink visible phase failed');animation.currentTime=800;assert(getComputedStyle(caret).opacity==='0','Blink hidden phase failed');animation.currentTime=200;
+ for(let i=0;i<1000;i++)document.dispatchEvent(new Event('selectionchange'));await wait();assert(caret.getAnimations()[0]===animation&&animation.currentTime===200,'Caret refresh restarted the blink animation');
+ assert(getComputedStyle(document.querySelector('.CodeMirror-cursor')).animationName==='ys-caret-blink','Source-view caret did not follow blink setting');result.checks.push('visible/hidden blink phases and animation continuity across 1000 selection events');
+ blink.click();assert(!api.caret.settings.blink&&caret.getAnimations().length===0,'Unchecking blink did not restore steady mode');blink.click();assert(api.caret.settings.blink,'Blink was not re-enabled');result.checks.push('switching back to steady and blinking works');
+}
+result.passed=true;
+}catch(error){result.passed=false;result.error=String(error.stack||error);}document.getElementById('results').textContent=JSON.stringify(result);
+});
+</script></body></html>

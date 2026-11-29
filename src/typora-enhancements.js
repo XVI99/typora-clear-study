@@ -29,7 +29,7 @@
     Object.keys(lastColors).forEach(function (mode) { if (/^#[0-9a-f]{6}$/i.test(stored[mode])) lastColors[mode] = stored[mode]; });
   } catch (_) {}
   let headingMenuOpen = false, headingContext = null;
-  const api = { version: '1.6.0', get fontSize() { return size; }, get pageWidth() { return pageWidth; }, setPageWidth: setPageWidth, updateTextNodes: updateTextNodes, isEditorView: isEditorView, headingInfo: headingInfo, notify: message, refreshHeading: function () { capture(); } };
+  const api = { version: '1.6.1', get fontSize() { return size; }, get pageWidth() { return pageWidth; }, setPageWidth: setPageWidth, updateTextNodes: updateTextNodes, isEditorView: isEditorView, headingInfo: headingInfo, notify: message, refreshHeading: function () { capture(); } };
   window.YsTyporaEnhancements = api;
 
   function editor() { return window.File && window.File.editor; }
