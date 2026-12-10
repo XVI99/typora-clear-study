@@ -21,6 +21,7 @@ $files = @(
     @{Source=Join-Path $root 'src\typora-caret.js'; Path=Join-Path $layout.Custom 'typora-caret.js'},
     @{Source=Join-Path $root 'src\typora-lists.js'; Path=Join-Path $layout.Custom 'typora-lists.js'},
     @{Source=Join-Path $root 'src\typora-files.js'; Path=Join-Path $layout.Custom 'typora-files.js'},
+    @{Source=Join-Path $root 'src\typora-math.js'; Path=Join-Path $layout.Custom 'typora-math.js'},
     @{Source=Join-Path $root 'themes\clear-study.css'; Path=$layout.Theme}
 )
 foreach ($entry in $files) { if (-not (Test-Path -LiteralPath $entry.Source)) { throw "Package file missing: $($entry.Source)" } }

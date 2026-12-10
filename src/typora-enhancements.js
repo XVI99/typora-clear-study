@@ -29,7 +29,7 @@
     Object.keys(lastColors).forEach(function (mode) { if (/^#[0-9a-f]{6}$/i.test(stored[mode])) lastColors[mode] = stored[mode]; });
   } catch (_) {}
   let headingMenuOpen = false, headingContext = null;
-  const api = { version: '1.6.1', get fontSize() { return size; }, get pageWidth() { return pageWidth; }, setPageWidth: setPageWidth, updateTextNodes: updateTextNodes, isEditorView: isEditorView, headingInfo: headingInfo, notify: message, refreshHeading: function () { capture(); } };
+  const api = { version: '1.6.2', get fontSize() { return size; }, get pageWidth() { return pageWidth; }, setPageWidth: setPageWidth, updateTextNodes: updateTextNodes, isEditorView: isEditorView, headingInfo: headingInfo, notify: message, refreshHeading: function () { capture(); } };
   window.YsTyporaEnhancements = api;
 
   function editor() { return window.File && window.File.editor; }
@@ -775,7 +775,7 @@
     setPageWidth(pageWidth);
     capture();
     if (scriptUrl) {
-      ['typora-structure.js','typora-tables.js','typora-caret.js','typora-lists.js','typora-files.js'].forEach(function (name) {
+      ['typora-structure.js','typora-tables.js','typora-caret.js','typora-lists.js','typora-files.js','typora-math.js'].forEach(function (name) {
         const extension = document.createElement('script'); extension.src = new URL(name, scriptUrl).href;
         document.head.appendChild(extension);
       });
