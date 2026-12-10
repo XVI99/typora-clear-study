@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Automatic native math loading</title>
+<div id="ys-typora-tools"><div class="ys-bar"></div></div><div id="write" contenteditable="true"></div><pre id="results"></pre>
+<script>
+localStorage.setItem('ys.typora.math-auto.v1','true');
+let source='开头保留。\n\n\\[\nx_i+y_j=0\n\\]\n\n最后保留。',calls=[],resetCalls=0;
+const edited=new URLSearchParams(location.search).has('edited');
+window.File={filePath:'auto-fixture.md',isLocked:false,isDocumentEdited:()=>edited,editor:{sourceView:{inSourceMode:false},getMarkdown:()=>source,reset(text){resetCalls++;source=text;}},reloadContent(text){calls.push(Array.from(arguments));source=text;}};
+window.YsTyporaEnhancements={isEditorView:()=>true,notify:()=>{}};
+</script><script src="../src/typora-math.js"></script><script>
+const result={edited:edited,checks:[]};function assert(value,message){if(!value)throw Error(message)}
+try{
+assert(calls.length===1&&source.includes('$$\nx_i+y_j=0\n$$'),'First document was not normalized');assert(calls[0][1]===!edited,'Existing edit history/clean state was not respected');assert(source.startsWith('开头保留。')&&source.endsWith('最后保留。'),'Document text changed');result.checks.push('first-document conversion stays in memory and respects existing edit state');
+File.editor.reset('\\begin{align}a&=b\\end{align}');assert(resetCalls===1&&source.startsWith('$$'),'Subsequent native document reset was not normalized');
+const count=calls.length;File.reloadContent('$$x_i=2$$',false,false,false,false);assert(calls.length===count+1&&source==='$$\nx_i=2\n$$','Native reload was not normalized in a single call');assert(calls.at(-1).slice(1).every(value=>value===false),'Native flags changed');result.checks.push('later reset/reload paths preserve native transaction flags');
+File.reloadContent('\\[undo source\\]',true,true,true,true,true);assert(source==='\\[undo source\\]','Native undo/source replay was normalized again');result.checks.push('native source replay remains exact');
+const checkbox=document.querySelector('input[aria-label="打开文档自动识别标准公式"]');checkbox.checked=false;checkbox.dispatchEvent(new Event('change',{bubbles:true}));File.editor.reset('\\[x_i=3\\]');assert(source==='\\[x_i=3\\]','Automatic conversion did not turn off');assert(localStorage.getItem('ys.typora.math-auto.v1')==='false','Automatic preference not saved');checkbox.checked=true;checkbox.dispatchEvent(new Event('change',{bubbles:true}));File.editor.reset('\\[x_i=4\\]');assert(source==='$$\nx_i=4\n$$','Automatic conversion did not turn on');result.checks.push('automatic loading preference is reversible and saved');result.passed=true;
+}catch(error){result.passed=false;result.error=String(error.stack||error);}document.getElementById('results').textContent=JSON.stringify(result);
+</script>

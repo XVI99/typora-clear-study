@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>Original MathJax 2.7.5 coverage</title>
+<div id="write"></div><pre id="results"></pre><script src="math-corpus.js"></script><script src="math-rich-corpus.js"></script><script>
+window.File={isLocked:false,editor:{sourceView:{inSourceMode:false},getMarkdown:()=>''}};
+const lateExtensions=new URLSearchParams(location.search).has('late');
+if(!lateExtensions)window.YsTyporaEnhancements={isEditorView:()=>true,notify:()=>{}};
+window.MathJax={messageStyle:'none',skipStartupTypeset:true,jax:['input/TeX','output/SVG'],extensions:['tex2jax.js','toMathML.js'],TeX:{extensions:['noUndefined.js','autoload-all.js','AMSmath.js','AMSsymbols.js','mediawiki-texvc.js','AMScd.js','mhchem.js'],mhchem:{legacy:false}},SVG:{useGlobalCache:false},showMathMenu:false,showProcessingMessages:false};
+if(lateExtensions)MathJax.TeX.extensions=MathJax.TeX.extensions.filter(name=>!['AMScd.js','mhchem.js'].includes(name));
+const result={checks:[],cases:[]},engine=new URLSearchParams(location.search).get('mathjax');
+function fail(error){result.passed=false;result.error=String(error.stack||error);document.getElementById('results').textContent=JSON.stringify(result);}
+function load(src){return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>reject(Error('Could not load '+src));document.head.appendChild(script);});}
+(async()=>{try{
+if(!engine)throw Error('Pass the local original MathJax directory in ?mathjax=file:///.../MathJax/');
+await load(new URL('MathJax.js',engine).href);await load('../src/typora-math.js');
+const write=document.getElementById('write');YsMathRichCorpus.filter(item=>!item.literal).forEach(sample=>{const extracted=YsTyporaMath.extractHTML(sample.html,window);YsMathCorpus.push({id:sample.id,tex:extracted.formulas[0].tex,category:'rich',error:false});});YsMathCorpus.forEach(sample=>{const holder=document.createElement('div');holder.dataset.case=sample.id;const script=document.createElement('script');script.type='math/tex; mode=display';script.textContent=sample.tex;holder.appendChild(script);write.appendChild(holder);});
+await new Promise(resolve=>MathJax.Hub.Queue(['Typeset',MathJax.Hub,write],resolve));
+if(lateExtensions){
+ window.File.editor.getMarkdown=()=>YsMathCorpus.map(item=>item.tex).join('\n');window.YsTyporaEnhancements={isEditorView:()=>true,notify:()=>{}};YsTyporaMath.mount(window);
+ await YsTyporaEnhancements.math.ensureExtensions('\\ce{} \\begin{CD}');await new Promise(resolve=>MathJax.Hub.Queue(resolve));
+ result.checks.push('late optional extensions reprocess without duplicate labels');
+}
+ const reports=YsTyporaEnhancements.math.rendererIssues(),jax=MathJax.Hub.getAllJax(write);
+ YsMathCorpus.forEach(sample=>{const item=jax.find(item=>item.originalText===sample.tex),issues=reports.filter(report=>report.tex===sample.tex);const rendered=document.querySelector('[data-case="'+sample.id+'"] svg');const passed=!!item&&(sample.error?issues.length>0:!!rendered&&issues.length===0);result.cases.push({id:sample.id,expectedError:sample.error,passed,issues:issues.map(item=>item.message)});});
+ window.File.editor.getMarkdown=()=>'';delete YsTyporaEnhancements.math;YsTyporaMath.mount(window);const late=YsTyporaEnhancements.math.rendererIssues();result.lateDiagnostics=YsMathCorpus.filter(item=>item.error).every(sample=>late.some(item=>item.tex===sample.tex));
+ result.references=Array.from(document.querySelectorAll('.MathJax_ref')).map(item=>item.textContent||item.getAttribute('xlink:href')||item.getAttribute('href'));const labels=MathJax.Extension['TeX/AMSmath'].labels;result.labels=labels['coverage-label'].tag==='C1'&&labels['coverage-chem-label'].tag==='C2';
+ result.engine=MathJax.version;result.lateExtensions=lateExtensions;result.environmentCount=YsMathCorpus.filter(item=>item.category==='environment').length;result.checks.push('actual SVG rendering and unknown-command/parse-error diagnostics');result.passed=result.cases.every(item=>item.passed)&&result.lateDiagnostics&&result.labels;document.getElementById('results').textContent=JSON.stringify(result);
+}catch(error){fail(error);}})();
+</script>

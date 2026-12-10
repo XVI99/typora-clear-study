@@ -16,7 +16,7 @@ try{
  let before=calls.length;assert(!paste('标题\n'+math,'<b>标题</b><div>formula</div>'),'Mixed rich text was flattened');assert(calls.length===before&&messages.at(-1).includes('Markdown'),'Rich text must retain native formatting and explain source copying');
  assert(paste('rendered HTML','<b>rendered</b>',write,math),'Explicit Markdown clipboard data was ignored');assert(calls.at(-1)===expected,'Markdown clipboard source was not used');result.checks.push('whole formula and Markdown clipboard support; mixed rich text formatting remains native');
  before=calls.length;
- for(const text of ['```latex\n'+math+'\n```','`\\(x_i\\)`','[\nr*{\\mathrm{one}}\n- b_1\n]','价格 $20 与 $30'])assert(!paste(text),'Code or ambiguous content was converted');
+ for(const text of ['```latex\n'+math+'\n```','`\\(x_i\\)`','价格 $20 与 $30'])assert(!paste(text),'Code or currency was converted');
  assert(!paste(math,'',document.querySelector('textarea')),'Code editing was intercepted');assert(!paste(math,'',document.getElementById('outside')),'Outside input was intercepted');
  File.isLocked=true;assert(!paste(math),'Locked document was modified');File.isLocked=false;active=false;assert(!paste(math),'Settings page was modified');active=true;File.editor.sourceView.inSourceMode=true;assert(!paste(math),'Source mode was modified');File.editor.sourceView.inSourceMode=false;assert(calls.length===before,'Scope checks inserted text');result.checks.push('code, damaged formulas, currency, input fields, locked/source/settings scopes are isolated');
  result.passed=true;

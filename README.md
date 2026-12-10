@@ -4,7 +4,7 @@
 
 下载 Release 中的 Windows ZIP 并完整解压。尚未安装兼容 Typora 时，先运行附带的 **typora-setup-x64(1).exe**；安装完成后双击 **启动清简Typora.exe**，即可自动配置并启动。首次配置无需手动运行命令，也无需先生成配置文件。
 
-**当前版本：1.6.2。编辑增强已在 Windows 的 Typora 0.9.96 上实际验证。** 启动器只为已验证的版本自动配置；其他版本会提示尚未适配。兼容范围见 [验证记录](docs/TESTING.md)。
+**当前版本：1.7.0。编辑增强已在 Windows 的 Typora 0.9.96 上实际验证。** 启动器只为已验证的版本自动配置；其他版本会提示尚未适配。兼容范围见 [验证记录](docs/TESTING.md)。
 
 ## 功能
 
@@ -27,7 +27,8 @@
 | 文件排序 | 文件侧栏顶部选择名称自然顺序、名称字母顺序或修改时间，支持升降序 |
 | 逐章折叠 | 点击目标标题左侧箭头，单独折叠该章；支持嵌套 |
 | 斜杠插入 | 在空白正文段落输入 `/`，选择表格、代码块、流程图、公式等 |
-| 公式源码粘贴 | 将明确的 `\[...\]`、`\(...\)` 转成 Typora 的公式边界，保留内部 LaTeX |
+| 公式兼容 | 打开文档及粘贴时识别标准公式、多行环境、化学式、交换图与常见 MathML |
+| 公式检查 | 查看待转换位置与渲染错误，整篇转换支持一次撤销，可关闭打开时自动识别 |
 
 工具栏随窗口宽度自动换行，按实际顶部栏高度定位。进入文件菜单、主题页或偏好设置时自动隐藏，返回文档后恢复。
 
@@ -84,6 +85,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1
 
 表格、列表编号、光标和文件排序的操作见[编辑工具说明](docs/EDITING.md)。
 
+公式可直接打开[正常公式示例](examples/公式兼容示例.md)。支持的写法、数学类别与边界见[公式兼容清单](docs/MATH-COVERAGE.md)。自动识别只在内存中处理文档，保存时才写入标准的 `$` / `$$` 写法；工具栏「公式检查」可关闭自动识别。
+
 - 颜色图标直接应用样式，旁边的箭头打开选色框。
 - 章节折叠只影响当前窗口的阅读显示；保存和导出保留全部内容。
 - `/table`、`/code`、`/flow`、`/math` 可以筛选插入项；也可以只输入 `/` 后用方向键和 Enter 选择。
@@ -116,6 +119,8 @@ Typora 升级可能覆盖加载入口。升级后先确认兼容范围，再运�
 
 拖动选区时只记录位置，执行格式操作时才处理当前段落。图片拖动只预览边框，松开鼠标后提交一次；斜杠菜单只检查当前输入段落。章节折叠仅在操作和必要的顶层结构变化时更新。页面切换只观察 `body` 的 class 属性，没有定时扫描全文。
 
+公式识别在文档加载、粘贴或点击检查时运行；普通输入和光标移动不扫描全文。化学式与交换图使用本机已附带的 MathJax 扩展，不联网下载。
+
 启动器只在启动和点击操作时检测，完成后退出，没有常驻后台服务。
 
 ## 源码与验证
@@ -136,6 +141,8 @@ Windows PowerShell 5.1+；开发检查另需 Node.js：
 node --check .\src\typora-enhancements.js
 node --check .\src\typora-structure.js
 node .\tests\wheel.cjs
+node .\tests\math.cjs
+node .\tests\math-coverage.cjs
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\installer.tests.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\launcher.tests.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\launcher\build.ps1
